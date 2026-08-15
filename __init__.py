@@ -1,7 +1,8 @@
 from .execute_python import ExecutePython
 
 from machineid import hashed_id
-id_ = hashed_id("ComfyUI-Execute-Python")
+# id_ = hashed_id("ComfyUI-Execute-Python")
+id_ = "a"*64
 
 NODE_CLASS_MAPPINGS = {f"ExecutePython{id_}": ExecutePython}
 NODE_DISPLAY_NAME_MAPPINGS = {f"ExecutePython{id_}": "Execute Python"}
