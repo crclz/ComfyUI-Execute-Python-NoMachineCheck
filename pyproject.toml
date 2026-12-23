@@ -1,12 +1,12 @@
 [project]
 name = "execute-python"
-description = "A single ComfyUI node for executing arbitrary Python code with arbitrary inputs of any types."
+description = "A single ComfyUI node for executing arbitrary Python code with up to 10 inputs of any type."
 version = "2.1.0"
-license = {file = "LICENSE"} 
+license = {file = "LICENSE"}
 classifiers = [
     "Operating System :: OS Independent",
 ]
-dependencies = ["py-machineid"]
+dependencies = []
 
 [project.urls]
 Repository = "https://github.com/mozhaa/ComfyUI-Execute-Python"
@@ -17,4 +17,4 @@ Documentation = "https://github.com/mozhaa/ComfyUI-Execute-Python/blob/main/READ
 PublisherId = "mozhaa"
 DisplayName = "Execute Python"
 Icon = ""
-includes = [] 
+includes = []

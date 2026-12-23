@@ -5,18 +5,8 @@ class AnyType(str):
 
 ANY = AnyType("*")
 
-
-class ByPassTypeTuple(tuple):
-    """
-    Inspired by rgthree-comfy
-    https://github.com/rgthree/rgthree-comfy
-    """
-
-    def __len__(self):
-        return 10
-
-    def __getitem__(self, index):
-        return super().__getitem__(0)
+MAX_ARGS = 10
+MAX_OUTPUTS = 10
 
 
 class ExecutePython:
@@ -28,15 +18,13 @@ class ExecutePython:
         return {
             "required": {
                 "code": ("STRING", {"multiline": True, "dynamicPrompts": False}),
-                "n_outputs": ("INT", {"default": 1, "min": 1, "max": 10, "step": 1}),
+                "n_outputs": ("INT", {"default": 1, "min": 1, "max": MAX_OUTPUTS, "step": 1}),
             },
-            "optional": {
-                "arg0": (ANY,),
-            },
+            "optional": {f"arg{i}": (ANY,) for i in range(MAX_ARGS)},
         }
 
-    RETURN_TYPES = ByPassTypeTuple((ANY,))
-    RETURN_NAMES = ByPassTypeTuple(("res0",))
+    RETURN_TYPES = (ANY,) * MAX_OUTPUTS
+    RETURN_NAMES = tuple(f"res{i}" for i in range(MAX_OUTPUTS))
     FUNCTION = "execute_code"
     CATEGORY = "utils"
 

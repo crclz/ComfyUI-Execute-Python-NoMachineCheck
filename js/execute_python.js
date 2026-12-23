@@ -1,5 +1,7 @@
 import { app } from "../../scripts/app.js";
 
+const NODE_TYPE = "ExecutePythonNoMachineCheck";
+
 let aceLoaded = null;
 function loadAce() {
     if (window.ace) return Promise.resolve();
@@ -17,7 +19,7 @@ function loadAce() {
 function updateAllExecutePythonNodes() {
     const allNodes = app.graph?._nodes || app.canvas?.nodes || [];
     for (const node of allNodes) {
-        if (node.type && node.type.startsWith("ExecutePython")) {
+        if (node.type === NODE_TYPE) {
             upgradeCodeWidget(node).catch(console.warn);
         }
     }
@@ -79,7 +81,7 @@ async function upgradeCodeWidget(node) {
     editor.resize();
 }
 
-function reconcileDynamicInputs(node) {
+function reconcileDynamicInputs(node, maxArgIndex) {
     const inputs = node.inputs || [];
     
     const dynamicIndices = [];
@@ -102,7 +104,8 @@ function reconcileDynamicInputs(node) {
     const currentMax = Math.max(...dynamicIndices);
 
     if (currentMax < desiredMax) {
-        for (let i = currentMax + 1; i <= desiredMax; i++) {
+        const targetMax = Math.min(desiredMax, maxArgIndex);
+        for (let i = currentMax + 1; i <= targetMax; i++) {
             node.addInput(`arg${i}`, "*");
         }
     } else if (currentMax > desiredMax) {
@@ -177,7 +180,15 @@ app.registerExtension({
         }
     ],
     async beforeRegisterNodeDef(nodeType, nodeData, app) {
-        if (!nodeData.name.startsWith("ExecutePython")) return;
+        if (nodeData.name !== NODE_TYPE) return;
+
+        const inputSpecs = {
+            ...nodeData.input?.required,
+            ...nodeData.input?.optional,
+        };
+        const maxArgIndex = Object.keys(inputSpecs)
+            .filter(name => /^arg\d+$/.test(name))
+            .reduce((max, name) => Math.max(max, Number(name.slice(3))), -1);
 
         const origOnConnectionsChange = nodeType.prototype.onConnectionsChange;
         const origOnNodeCreated = nodeType.prototype.onNodeCreated;
@@ -187,7 +198,7 @@ app.registerExtension({
             const result = origOnNodeCreated?.apply(this, arguments);
 
             setTimeout(() => {
-                reconcileDynamicInputs(this);
+                reconcileDynamicInputs(this, maxArgIndex);
                 reconcileOutputs(this);
                 upgradeCodeWidget(this);
             }, 100);
@@ -203,7 +214,7 @@ app.registerExtension({
 
         nodeType.prototype.onNodeLoaded = function () {
             const result = origOnNodeLoaded?.apply(this, arguments);
-            reconcileDynamicInputs(this);
+            reconcileDynamicInputs(this, maxArgIndex);
             reconcileOutputs(this);
             upgradeCodeWidget(this);
             return result;
@@ -211,7 +222,7 @@ app.registerExtension({
 
         nodeType.prototype.onConnectionsChange = function (type, index, connected, link_info) {
             const result = origOnConnectionsChange?.apply(this, arguments);
-            setTimeout(() => reconcileDynamicInputs(this), 0);
+            setTimeout(() => reconcileDynamicInputs(this, maxArgIndex), 0);
             return result;
         };
     }
